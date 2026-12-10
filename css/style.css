@@ -280,17 +280,20 @@ html:not(.app-mode) .site-header .nav-burger {
 /* ===================== Unified city panel (time + prayer + sun) ===================== */
 .cp-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
 .cp-ac { position: relative; flex: 1 1 340px; min-width: 230px; display: flex; align-items: center; }
-.cp-search-ico { position: absolute; inset-inline-start: 15px; color: var(--muted); pointer-events: none; z-index: 1; }
-.cp-ac .ac-input { width: 100%; padding-block: 13px; padding-inline: 44px 48px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; transition: border-color .18s, box-shadow .18s; }
+.cp-search-ico { position: absolute; left: 15px; inset-inline-start: 15px; color: var(--muted); pointer-events: none; z-index: 1; }
+html[dir="rtl"] .cp-search-ico { left: auto; right: 15px; inset-inline-start: 15px; }
+.cp-ac .ac-input { width: 100%; padding: 13px 48px 13px 44px; padding-block: 13px; padding-inline: 44px 48px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 1rem; transition: border-color .18s, box-shadow .18s; }
+html[dir="rtl"] .cp-ac .ac-input { padding-left: 48px; padding-right: 44px; padding-inline: 44px 48px; }
 .cp-ac .ac-input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
 .cp-locate {
-  position: absolute; inset-inline-end: 6px; z-index: 2;
+  position: absolute; right: 6px; inset-inline-end: 6px; z-index: 2;
   display: inline-flex; align-items: center; justify-content: center;
   width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px;
   background: transparent; color: var(--text-2); cursor: pointer;
   transition: color .18s, background .18s, opacity .18s;
 }
-.cp-locate:hover { color: var(--brand); background: color-mix(in srgb, var(--brand) 10%, transparent); }
+html[dir="rtl"] .cp-locate { right: auto; left: 6px; inset-inline-end: 6px; }
+.cp-locate:hover { color: var(--brand); background: rgba(37, 99, 235, .10); background: color-mix(in srgb, var(--brand) 10%, transparent); }
 .cp-locate:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 .cp-locate.is-busy { opacity: .55; pointer-events: none; }
 .cp-locate.is-busy svg { animation: cp-locate-spin 1s linear infinite; }
@@ -318,9 +321,10 @@ html.app-mode .hero .eyebrow { display: none !important; }
 html.app-mode .app-bar--home {
   display: flex !important;
   align-items: center; gap: 10px;
-  position: fixed; top: 0; inset-inline: 0; z-index: 56;
+  position: fixed; top: 0; left: 0; right: 0; inset-inline: 0; z-index: 56;
   padding: max(10px, env(safe-area-inset-top, 0px)) 14px 10px;
   min-height: calc(var(--app-bar-h, 52px) + env(safe-area-inset-top, 0px));
+  background: var(--surface);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
@@ -328,9 +332,10 @@ html.app-mode .app-bar--home {
 html.app-mode .app-bar--tool {
   display: flex !important;
   align-items: center; gap: 10px;
-  position: fixed; top: 0; inset-inline: 0; z-index: 56;
+  position: fixed; top: 0; left: 0; right: 0; inset-inline: 0; z-index: 56;
   padding: max(10px, env(safe-area-inset-top, 0px)) 14px 10px;
   min-height: calc(var(--app-bar-h, 52px) + env(safe-area-inset-top, 0px));
+  background: var(--surface);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
@@ -582,7 +587,11 @@ html.app-mode #cityPanel {
 }
 html.app-mode #cityPanel .container {
   width: min(960px, 92%);
+  margin-left: auto;
+  margin-right: auto;
   margin-inline: auto;
+  padding-left: 0;
+  padding-right: 0;
   padding-inline: 0;
 }
 html.app-mode .cp-toolbar {
@@ -609,12 +618,14 @@ html.app-mode[data-app-tab="tools"] nav.app-tools {
 .app-bottom-nav { display: none; }
 html.app-mode .app-bottom-nav {
   display: flex; align-items: stretch; justify-content: space-around; gap: 2px;
-  position: fixed; inset-inline: 0; bottom: 0; z-index: 55;
+  position: fixed; left: 0; right: 0; inset-inline: 0; bottom: 0; z-index: 55;
   min-height: var(--app-nav-h);
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
   backdrop-filter: blur(16px) saturate(1.4);
+  border-top: 1px solid var(--border);
   border-top: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
   box-shadow: 0 -10px 40px -20px rgba(0,0,0,.35);
 }
@@ -633,8 +644,9 @@ html.app-mode .app-bottom-nav {
   width: 30px; height: 30px; border-radius: 11px;
   transition: background .2s, transform .2s;
 }
-.app-tab.is-active { color: var(--brand); background: color-mix(in srgb, var(--brand) 10%, transparent); }
+.app-tab.is-active { color: var(--brand); background: rgba(37, 99, 235, .10); background: color-mix(in srgb, var(--brand) 10%, transparent); }
 .app-tab.is-active .app-tab-ico {
+  background: rgba(37, 99, 235, .18);
   background: color-mix(in srgb, var(--brand) 18%, transparent);
   transform: translateY(-1px);
 }
@@ -662,9 +674,34 @@ html.app-mode.kb-open .help-fab { opacity: 0; pointer-events: none; }
 html.app-mode body { padding-top: calc(var(--app-bar-h) + env(safe-area-inset-top, 0px)); }
 html.app-mode .app-bar--home .app-bar-title {
   font-size: .98rem; letter-spacing: -.02em;
-  background: linear-gradient(90deg, var(--text), color-mix(in srgb, var(--brand) 55%, var(--text)));
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+  color: var(--text);
 }
+@supports (color: color-mix(in srgb, black 50%, white)) {
+  html.app-mode .app-bar--home .app-bar-title {
+    background: linear-gradient(90deg, var(--text), color-mix(in srgb, var(--brand) 55%, var(--text)));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+}
+/* Flexbox gap needs Chromium 84. html.no-flexgap is set only when a row-gap
+   probe does not grow, so these margins stay off on current WebViews. */
+html.no-flexgap.app-mode .app-bar--home > * + *,
+html.no-flexgap.app-mode .app-bar--tool > * + * { margin-left: 10px; }
+html[dir="rtl"].no-flexgap.app-mode .app-bar--home > * + *,
+html[dir="rtl"].no-flexgap.app-mode .app-bar--tool > * + * { margin-left: 0; margin-right: 10px; }
+html.no-flexgap .cp-toolbar > * + * { margin-left: 10px; }
+html.no-flexgap.app-mode[data-app-tab="home"] .cp-toolbar > * + * { margin-left: 8px; }
+html[dir="rtl"].no-flexgap .cp-toolbar > * + * { margin-left: 0; margin-right: 10px; }
+html[dir="rtl"].no-flexgap.app-mode[data-app-tab="home"] .cp-toolbar > * + * { margin-left: 0; margin-right: 8px; }
+html.no-flexgap.app-mode[data-app-tab="home"] .cp-city-row > * + * { margin-left: 12px; }
+html[dir="rtl"].no-flexgap.app-mode[data-app-tab="home"] .cp-city-row > * + * { margin-left: 0; margin-right: 12px; }
+html.no-flexgap.app-mode[data-app-tab="home"] .cp-clock-info > * + * { padding-top: 10px; }
+html.no-flexgap.app-mode[data-app-tab="home"] #cpNext.cp-home-teaser { padding-top: 8px; }
+html.no-flexgap.app-mode[data-app-tab="home"] .datebar--paper .datebar-item > * + * { padding-top: 7px; }
+html.no-flexgap.app-mode[data-app-tab="prayer"] .datebar--paper > * + * { margin-left: 8px; }
+html[dir="rtl"].no-flexgap.app-mode[data-app-tab="prayer"] .datebar--paper > * + * { margin-left: 0; margin-right: 8px; }
+html.no-flexgap.app-mode[data-app-tab="prayer"] .datebar--paper .datebar-item > * + * { margin-left: 5px; }
+html[dir="rtl"].no-flexgap.app-mode[data-app-tab="prayer"] .datebar--paper .datebar-item > * + * { margin-left: 0; margin-right: 5px; }
+html.no-flexgap.app-mode[data-app-tab="prayer"] .prayer-hero:not([hidden]) > * + * { padding-top: 6px; }
 
 html.app-mode main:not(#top) {
   padding-bottom: calc(var(--app-nav-h) + 16px + env(safe-area-inset-bottom, 0px));
@@ -773,7 +810,7 @@ html.app-mode[data-app-tab="prayer"] .cp-dev-head {
   text-align: center;
   gap: 8px;
 }
-html.app-mode[data-app-tab="prayer"] .cp-devotion .datebar { margin-inline: auto; }
+html.app-mode[data-app-tab="prayer"] .cp-devotion .datebar { margin-left: auto; margin-right: auto; margin-inline: auto; }
 
 /* ��� Prayer tab, tightened ���
    Seven separate boxes stacked down the tab, each with its own heading, border
@@ -1058,6 +1095,7 @@ html.app-mode[data-app-tab="home"] .datebar--paper {
   width: min(100%, 380px);
   margin: 10px auto 0;
   padding: 0;
+  grid-gap: 10px;
   gap: 10px;
   grid-template-columns: 1fr 1fr;
   border: none;
@@ -1079,11 +1117,16 @@ html.app-mode[data-app-tab="home"] .datebar--paper .datebar-item {
   border-radius: 16px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  border: 1px solid var(--border);
   border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  background: var(--surface);
   background:
     linear-gradient(165deg,
       color-mix(in srgb, #fff 55%, var(--surface)),
       color-mix(in srgb, var(--surface-2) 55%, var(--surface)));
+  box-shadow:
+    0 8px 18px -12px rgba(31, 58, 46, .35),
+    0 2px 6px rgba(31, 58, 46, .06);
   box-shadow:
     0 1px 0 color-mix(in srgb, #fff 70%, transparent) inset,
     0 8px 18px -12px rgba(31, 58, 46, .35),
@@ -1091,11 +1134,16 @@ html.app-mode[data-app-tab="home"] .datebar--paper .datebar-item {
   transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
 }
 html.app-mode[data-app-tab="home"] .datebar--paper .datebar-item--hijri {
+  border-color: var(--border);
   border-color: color-mix(in srgb, #c6a24b 38%, var(--border));
+  background: var(--surface);
   background:
     linear-gradient(165deg,
       color-mix(in srgb, #fff 40%, color-mix(in srgb, #c6a24b 12%, var(--surface))),
       color-mix(in srgb, #c6a24b 11%, var(--surface)));
+  box-shadow:
+    0 8px 18px -12px rgba(140, 100, 30, .28),
+    0 2px 6px rgba(31, 58, 46, .05);
   box-shadow:
     0 1px 0 color-mix(in srgb, #fff 55%, transparent) inset,
     0 8px 18px -12px rgba(140, 100, 30, .28),
@@ -1708,10 +1756,11 @@ html.app-mode[data-app-tab="prayer"] .cp-devotion .prayer-card {
   grid-template-columns: 1fr 4.4em 5.2em;
   align-items: center;
   gap: 10px;
-  padding: 11px 14px;
+  padding: 11px 34px;
   padding-inline-start: 34px;   /* room for the icons pinned at the leading edge */
   padding-inline-end: 34px;     /* room for the bell pinned at the trailing edge */
   border: none;
+  border-bottom: 1px solid var(--border);
   border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   border-radius: 0;
   background: none;
@@ -1752,13 +1801,22 @@ html.app-mode[data-app-tab="prayer"] .cp-devotion .prayer-tag {
    the trailing edge � and never nudge the time out of its column. */
 html.app-mode[data-app-tab="prayer"] .cp-devotion .prayer-card .prayer-azkar-hint {
   position: absolute;
+  top: 50%;
+  left: 12px;
   inset-block-start: 50%;
   inset-inline-start: 12px;
   transform: translateY(-50%);
   opacity: .5;
 }
+html[dir="rtl"].app-mode[data-app-tab="prayer"] .cp-devotion .prayer-card .prayer-azkar-hint {
+  left: auto;
+  right: 12px;
+  inset-inline-start: 12px;
+}
 html.app-mode[data-app-tab="prayer"] .cp-devotion .prayer-card .pw-seal {
   position: absolute;
+  top: 50%;
+  left: 8px;
   inset-block-start: 50%;
   inset-inline-start: 8px;
   transform: translateY(-50%);
@@ -1767,12 +1825,19 @@ html.app-mode[data-app-tab="prayer"] .cp-devotion .prayer-card .pw-seal {
   box-shadow: none;
 }
 /* When a prayer is done its seal shows there; the misbaha hint steps aside. */
+html[dir="rtl"].app-mode[data-app-tab="prayer"] .cp-devotion .prayer-card .pw-seal {
+  left: auto;
+  right: 8px;
+  inset-inline-start: 8px;
+}
 html.app-mode[data-app-tab="prayer"] .cp-devotion .prayer-card.pw-done .prayer-azkar-hint { display: none; }
 
 /* The bell stays pinned to the trailing edge too, vertically centred like the
    leading-edge icons, so it reads as part of the row rather than a tile badge. */
 html.app-mode[data-app-tab="prayer"] .cp-devotion .prayer-card .prayer-bell-btn {
   position: absolute;
+  top: 50%;
+  right: 6px;
   inset-block-start: 50%;
   inset-inline-end: 6px;
   transform: translateY(-50%);
@@ -1781,10 +1846,17 @@ html.app-mode[data-app-tab="prayer"] .cp-devotion .prayer-card .prayer-bell-btn 
   background: none;
   opacity: .6;
 }
+html[dir="rtl"].app-mode[data-app-tab="prayer"] .cp-devotion .prayer-card .prayer-bell-btn {
+  right: auto;
+  left: 6px;
+  inset-inline-end: 6px;
+}
 
 /* Next prayer: a soft green wash on the row, not a bordered tile. */
 html.app-mode[data-app-tab="prayer"] .cp-devotion .prayer-card.is-next {
+  background: rgba(52, 211, 153, .09);
   background: color-mix(in srgb, #34d399 9%, transparent);
+  border-color: var(--border);
   border-color: color-mix(in srgb, var(--border) 70%, transparent);
   box-shadow: none;
 }
@@ -4667,7 +4739,9 @@ html[data-theme="dark"] .cb-next em { color: #34d399; }
   margin: 4px auto 0;
   padding: 11px 14px;
   border-radius: 14px;
+  border: 1px solid var(--border);
   border: 1px solid color-mix(in srgb, var(--brand) 32%, var(--border));
+  background: var(--surface);
   background: color-mix(in srgb, var(--brand) 9%, var(--surface));
   color: var(--text);
   text-decoration: none;
@@ -4695,6 +4769,7 @@ html.app-mode[data-app-tab="home"] .lt-weekday {
 html.app-mode[data-app-tab="home"] .datebar--paper {
   width: min(100%, 380px);
   margin-top: 18px;
+  grid-gap: 12px;
   gap: 12px;
 }
 html.app-mode[data-app-tab="home"] .datebar--paper .datebar-item {
@@ -7309,6 +7384,7 @@ html.app-mode[data-app-tab="prayer"] .cp-devotion .prayer-time {
   text-align: end;
 }
 html.app-mode[data-app-tab="prayer"] .cp-devotion .prayer-card.is-next {
+  background: rgba(201, 163, 106, .12);
   background: color-mix(in srgb, #C9A36A 12%, transparent);
   box-shadow: inset 3px 0 0 #C9A36A, inset -3px 0 0 #C9A36A;
 }
@@ -7349,8 +7425,10 @@ html.app-mode[data-app-tab="prayer"] #occasions.occasions-link {
   gap: 10px;
   margin-top: 12px;
   padding: 11px 14px;
+  border: 1px solid var(--border);
   border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--border));
   border-radius: 999px;
+  background: var(--surface);
   background: color-mix(in srgb, var(--brand) 7%, var(--surface));
   box-shadow: none;
   text-align: center;
