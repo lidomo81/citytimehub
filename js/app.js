@@ -453,15 +453,92 @@
   }
 
   /* ---------- UTC offset (float hours) + pretty label ---------- */
+  // Wall-clock minus UTC. Used only when timeZoneName "shortOffset" is missing
+  // (Chromium 83 / WebView on Android 11 throws RangeError at construction).
+  function wallOffsetHours(tz, when) {
+    const dtf = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz, hour12: false,
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+    const map = {};
+    dtf.formatToParts(when).forEach(p => { if (p.type !== "literal") map[p.type] = p.value; });
+    let hour = parseInt(map.hour, 10);
+    if (hour === 24) hour = 0;
+    const asUTC = Date.UTC(+map.year, +map.month - 1, +map.day, hour, +map.minute || 0, +map.second || 0);
+    let mins = Math.round((asUTC - when.getTime()) / 60000);
+    if (mins > 14 * 60) mins -= 24 * 60;
+    if (mins < -12 * 60) mins += 24 * 60;
+    return mins / 60;
+  }
+  function gmtOffsetLabel(hours) {
+    const mins = Math.round(hours * 60);
+    if (!mins) return "GMT";
+    const sign = mins < 0 ? "-" : "+";
+    const a = Math.abs(mins), h = Math.floor(a / 60), m = a % 60;
+    return m ? "GMT" + sign + h + ":" + (m < 10 ? "0" : "") + m : "GMT" + sign + h;
+  }
+  // Older homepage scripts still pass shortOffset. Teach the constructor to
+  // answer, and only when that option is rejected — modern engines are untouched.
+  (function installShortOffsetShim() {
+    if (!window.Intl || typeof Intl.DateTimeFormat !== "function") return;
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: "UTC", timeZoneName: "shortOffset", hour: "2-digit" });
+      return;
+    } catch (e) {
+      const msg = String((e && e.message) || e);
+      if (!/timeZoneName|shortOffset|longOffset/i.test(msg)) return;
+    }
+    const Orig = Intl.DateTimeFormat;
+    function Shim(locales, options) {
+      const want = options && (options.timeZoneName === "shortOffset" || options.timeZoneName === "longOffset");
+      if (!want) return new Orig(locales, options);
+      const opts = {};
+      for (const k in options) {
+        if (Object.prototype.hasOwnProperty.call(options, k) && k !== "timeZoneName") opts[k] = options[k];
+      }
+      const dtf = new Orig(locales, opts);
+      const tz = options.timeZone || dtf.resolvedOptions().timeZone;
+      const origParts = dtf.formatToParts;
+      dtf.formatToParts = function (date) {
+        const parts = origParts.call(dtf, date);
+        const label = gmtOffsetLabel(wallOffsetHours(tz, date || new Date()));
+        let found = false;
+        for (let i = 0; i < parts.length; i++) {
+          if (parts[i].type === "timeZoneName") {
+            parts[i] = { type: "timeZoneName", value: label };
+            found = true;
+          }
+        }
+        if (!found) parts.push({ type: "timeZoneName", value: label });
+        return parts;
+      };
+      return dtf;
+    }
+    Shim.prototype = Orig.prototype;
+    if (Orig.supportedLocalesOf) Shim.supportedLocalesOf = Orig.supportedLocalesOf.bind(Orig);
+    Intl.DateTimeFormat = Shim;
+  })();
+  let shortOffsetOk;
   function offsetHours(tz, when = new Date()) {
     if (!tz) return 0;
-    const dtf = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "shortOffset", hour: "2-digit" });
-    const p = dtf.formatToParts(when).find(x => x.type === "timeZoneName");
-    if (!p) return 0;
-    const m = p.value.match(/([+-])(\d{1,2})(?::(\d{2}))?/);
-    if (!m) return 0;                                  // "GMT" with no number = 0
-    const sign = m[1] === "-" ? -1 : 1;
-    return sign * (parseInt(m[2], 10) + (m[3] ? parseInt(m[3], 10) / 60 : 0));
+    if (shortOffsetOk !== false) {
+      try {
+        const dtf = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "shortOffset", hour: "2-digit" });
+        shortOffsetOk = true;
+        const p = dtf.formatToParts(when).find(x => x.type === "timeZoneName");
+        if (!p) return 0;
+        const m = p.value.match(/([+-])(\d{1,2})(?::(\d{2}))?/);
+        if (!m) return 0;                                  // "GMT" with no number = 0
+        const sign = m[1] === "-" ? -1 : 1;
+        return sign * (parseInt(m[2], 10) + (m[3] ? parseInt(m[3], 10) / 60 : 0));
+      } catch (e) {
+        const msg = String((e && e.message) || e);
+        if (!/timeZoneName|shortOffset|longOffset/i.test(msg)) throw e;
+        shortOffsetOk = false;
+      }
+    }
+    return wallOffsetHours(tz, when);
   }
   function offsetLabel(off) {
     const sign = off < 0 ? "−" : "+";
@@ -994,10 +1071,11 @@
   }
 
   function startClock() {
-    tick();
+    const safeTick = () => { try { tick(); } catch (e) {} };
+    safeTick();
     updateDayAtmosphere();
     const delay = 1000 - (Date.now() % 1000);
-    setTimeout(() => { tick(); setInterval(tick, 1000); }, delay);
+    setTimeout(() => { safeTick(); setInterval(safeTick, 1000); }, delay);
     setInterval(updateStatusBox, 30000);
     window.addEventListener("cth-worship", updateStatusBox);
     document.addEventListener("visibilitychange", () => {
@@ -1263,12 +1341,17 @@
   function setCity(city, opts) {
     if (!city) return;
     currentCity = city;
+    // Paint the name before any timezone math. A thrown offset used to reject
+    // init() here and leave the clock at "--:--:--" and the city at "—".
+    const nm = cName(city);
+    const cEl = $("#lt-h"); if (cEl) cEl.textContent = nm;
     // Curated cities carry their own tz; a worldwide city has none yet — its tz
     // is resolved from the AlAdhan response inside loadPrayer, then the clock
     // refreshes. Until then we leave the previous offset untouched.
-    if (city.tz) { ltTz = city.tz; ltOffsetMs = offsetHours(city.tz) * 3600000; }
-    const nm = cName(city);
-    const cEl = $("#lt-h"); if (cEl) cEl.textContent = nm;
+    if (city.tz) {
+      ltTz = city.tz;
+      try { ltOffsetMs = offsetHours(city.tz) * 3600000; } catch (e) {}
+    }
     const onLocal = !!(detectedHome && city.slug === detectedHome.slug);
     const homeSlug = getHomeSlug();
     const onDefault = !!(homeSlug && city.slug === homeSlug);
@@ -1295,10 +1378,10 @@
       if (city.tz) cityPanel.dataset.tz = city.tz;
       else delete cityPanel.dataset.tz;
     }
-    updateStatusBox();
+    try { updateStatusBox(); } catch (e) {}
     lastCityDayKey = cityDayKey(city);
-    tick();
-    renderHomeCities();
+    try { tick(); } catch (e) {}
+    try { renderHomeCities(); } catch (e) {}
     // User-driven only — sync after timings load so Android applies the same city
     // the UI is showing (and so a newer choice cancels an older sync).
     const wantSync = !!(opts && opts.syncApp);
@@ -1655,10 +1738,10 @@
         city.tz = data.meta.timezone;
         if (currentCity === city) {
           ltTz = city.tz;
-          ltOffsetMs = offsetHours(city.tz) * 3600000;
+          try { ltOffsetMs = offsetHours(city.tz) * 3600000; } catch (e) {}
           const cityPanel = document.getElementById("cityPanel");
           if (cityPanel) cityPanel.dataset.tz = city.tz;
-          tick();
+          try { tick(); } catch (e) {}
         }
       }
       const t = data.timings;
@@ -1685,7 +1768,7 @@
       updateStatusBox();
       renderSunArc();
       if (t.Sunrise && t.Sunset) fillSun(clean(t.Sunrise), clean(t.Sunset));
-      refreshCityPulse(city, prayerState.timings);
+      try { refreshCityPulse(city, prayerState.timings); } catch (e) {}
       updateDayAtmosphere();
       maybeSyncWidget();
       try {

@@ -223,18 +223,42 @@
     }
     return h * 60 + min;
   }
+  let shortOffsetOk;
+  function wallOffsetHours(tz, when) {
+    const dtf = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz, hour12: false,
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+    const map = {};
+    dtf.formatToParts(when).forEach(p => { if (p.type !== "literal") map[p.type] = p.value; });
+    let hour = parseInt(map.hour, 10);
+    if (hour === 24) hour = 0;
+    const asUTC = Date.UTC(+map.year, +map.month - 1, +map.day, hour, +map.minute || 0, +map.second || 0);
+    let mins = Math.round((asUTC - when.getTime()) / 60000);
+    if (mins > 14 * 60) mins -= 24 * 60;
+    if (mins < -12 * 60) mins += 24 * 60;
+    return mins / 60;
+  }
   function offsetHours(tz, when) {
     if (!tz) return 0;
+    if (shortOffsetOk === false) return wallOffsetHours(tz, when || new Date());
     try {
       const p = new Intl.DateTimeFormat("en-GB", {
         timeZone: tz, timeZoneName: "shortOffset", hour: "2-digit", minute: "2-digit", hour12: false
       }).formatToParts(when || new Date());
+      shortOffsetOk = true;
       const off = (p.find(x => x.type === "timeZoneName") || {}).value || "";
       const m = off.match(/GMT([+-])(\d+)(?::(\d+))?/i) || off.match(/UTC([+-])(\d+)/i);
       if (!m) return 0;
       const sign = m[1] === "-" ? -1 : 1;
       return sign * (+m[2] + (+(m[3] || 0) / 60));
-    } catch (e) { return 0; }
+    } catch (e) {
+      const msg = String((e && e.message) || e);
+      if (!/timeZoneName|shortOffset|longOffset/i.test(msg)) return 0;
+      shortOffsetOk = false;
+      return wallOffsetHours(tz, when || new Date());
+    }
   }
   function nowMinsInTz(tz) {
     if (!tz) {

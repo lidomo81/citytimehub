@@ -38,13 +38,35 @@
   let prayers = [], sunrise = null, offMs = 0, ni = 0, els = {};
   const R_MARK = 70;
 
+  function wallOffsetHours(tz, when) {
+    const dtf = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz, hour12: false,
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+    const map = {};
+    dtf.formatToParts(when).forEach(p => { if (p.type !== "literal") map[p.type] = p.value; });
+    let hour = parseInt(map.hour, 10);
+    if (hour === 24) hour = 0;
+    const asUTC = Date.UTC(+map.year, +map.month - 1, +map.day, hour, +map.minute || 0, +map.second || 0);
+    let mins = Math.round((asUTC - when.getTime()) / 60000);
+    if (mins > 14 * 60) mins -= 24 * 60;
+    if (mins < -12 * 60) mins += 24 * 60;
+    return mins / 60;
+  }
   function tzOffsetHours(tz) {
+    if (tzOffsetHours.noShort) return wallOffsetHours(tz, new Date());
     try {
       const p = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "shortOffset", hour: "2-digit" })
         .formatToParts(new Date()).find(x => x.type === "timeZoneName");
       const m = p && p.value.match(/([+-])(\d{1,2})(?::(\d{2}))?/);
       return m ? (m[1] === "-" ? -1 : 1) * (parseInt(m[2], 10) + (m[3] ? parseInt(m[3], 10) / 60 : 0)) : 0;
-    } catch (e) { return 0; }
+    } catch (e) {
+      const msg = String((e && e.message) || e);
+      if (!/timeZoneName|shortOffset|longOffset/i.test(msg)) return 0;
+      tzOffsetHours.noShort = true;
+      return wallOffsetHours(tz, new Date());
+    }
   }
   const nowMin = () => { const d = new Date(Date.now() + offMs); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
   function nextIdx(min) { for (let i = 0; i < prayers.length; i++) if (prayers[i].min > min) return i; return 0; }

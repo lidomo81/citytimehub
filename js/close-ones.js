@@ -420,17 +420,43 @@
 
   // A zone's UTC offset changes with daylight saving, so a window days from now
   // must use the offset on *its own* day — not today's.
+  function wallOffsetHours(tz, when) {
+    const dtf = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz, hour12: false,
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+    const map = {};
+    dtf.formatToParts(when).forEach(p => { if (p.type !== "literal") map[p.type] = p.value; });
+    let hour = parseInt(map.hour, 10);
+    if (hour === 24) hour = 0;
+    const asUTC = Date.UTC(+map.year, +map.month - 1, +map.day, hour, +map.minute || 0, +map.second || 0);
+    let mins = Math.round((asUTC - when.getTime()) / 60000);
+    if (mins > 14 * 60) mins -= 24 * 60;
+    if (mins < -12 * 60) mins += 24 * 60;
+    return mins / 60;
+  }
   function tzOffsetAt(tz, whenMs = Date.now()) {
     if (!tz) return 0;
     const key = tz + "|" + Math.floor(whenMs / 86400000); // one lookup per zone per day
     if (tzCache.has(key)) return tzCache.get(key);
     let off = 0;
-    try {
-      const p = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "shortOffset", hour: "2-digit" })
-        .formatToParts(new Date(whenMs)).find(x => x.type === "timeZoneName");
-      const m = p && p.value.match(/([+-])(\d{1,2})(?::(\d{2}))?/);
-      if (m) off = (m[1] === "-" ? -1 : 1) * (parseInt(m[2], 10) + (m[3] ? parseInt(m[3], 10) / 60 : 0));
-    } catch (e) {}
+    if (tzOffsetAt.noShort) {
+      off = wallOffsetHours(tz, new Date(whenMs));
+    } else {
+      try {
+        const p = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "shortOffset", hour: "2-digit" })
+          .formatToParts(new Date(whenMs)).find(x => x.type === "timeZoneName");
+        const m = p && p.value.match(/([+-])(\d{1,2})(?::(\d{2}))?/);
+        if (m) off = (m[1] === "-" ? -1 : 1) * (parseInt(m[2], 10) + (m[3] ? parseInt(m[3], 10) / 60 : 0));
+      } catch (e) {
+        const msg = String((e && e.message) || e);
+        if (/timeZoneName|shortOffset|longOffset/i.test(msg)) {
+          tzOffsetAt.noShort = true;
+          off = wallOffsetHours(tz, new Date(whenMs));
+        }
+      }
+    }
     tzCache.set(key, off);
     return off;
   }
