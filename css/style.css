@@ -7329,6 +7329,7 @@ html.app-mode[data-app-tab="prayer"] .cp-clock-mid { position: relative; }
 html.app-mode[data-app-tab="prayer"]:not(.cp-search-open) .cp-qibla {
   position: absolute;
   top: -2px;
+  right: 0;
   inset-inline-end: 0;
   z-index: 2;
   height: 31px;
@@ -7345,6 +7346,13 @@ html.app-mode[data-app-tab="prayer"]:not(.cp-search-open) .cp-qibla {
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
+html[dir="rtl"].app-mode[data-app-tab="prayer"]:not(.cp-search-open) .cp-qibla {
+  right: auto;
+  left: 0;
+  inset-inline-end: 0;
+}
+html.no-flexgap.app-mode .cp-qibla > * + * { margin-left: 5px; }
+html[dir="rtl"].no-flexgap.app-mode .cp-qibla > * + * { margin-left: 0; margin-right: 5px; }
 html.app-mode[data-app-tab="prayer"] .cp-qibla svg { width: 17px; height: 17px; flex: none; }
 @media (prefers-reduced-motion: reduce) {
   html.app-mode[data-app-tab="prayer"] .prayer-hero:not([hidden])::before,
