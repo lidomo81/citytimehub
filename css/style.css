@@ -352,6 +352,14 @@ html.app-mode .play-store-badge { display: none !important; }
    so the app-only notification bell would render even before the Android
    bridge reveals it. Keep it truly hidden until JS removes the attribute. */
 .app-bar-side.notif-center-btn[hidden] { display: none !important; }
+/* Native-app refresh on Home and Prayer. No border, so the two arcs do not read as a ring. */
+html.app-mode #cthRefreshBtn {
+  width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0;
+  border: none; border-radius: 12px; background: #EAD7B6; color: #5C4636; box-shadow: none;
+}
+html.app-mode #cthRefreshBtn svg { width: 24px; height: 24px; display: block; }
+html.app-mode[data-theme="dark"] #cthRefreshBtn { background: transparent; color: #f4f7ff; }
+html.app-mode #cthRefreshBtn[hidden] { display: none !important; }
 .app-bar-side.lang-switch { min-width: 0; padding: 0 4px; font-size: .78rem; font-weight: 700; text-decoration: none; color: var(--text-2); white-space: nowrap; }
 .app-bar-side.lang-switch:hover { color: var(--brand); }
 .app-bar-back {

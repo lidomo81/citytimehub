@@ -11,7 +11,7 @@
    Bump CACHE_VERSION only when the shell list itself must be replaced.
    Never wipe runtime/API caches on activate.
    ===================================================================== */
-const CACHE_VERSION = "cth-v328";
+const CACHE_VERSION = "cth-v329";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const API_CACHE = `${CACHE_VERSION}-api`;
@@ -58,7 +58,7 @@ self.addEventListener("activate", (event) => {
             reqs
               .filter((r) => {
                 const p = new URL(r.url).pathname;
-                return p === "/js/app.js" || p === "/js/azkar.js" || p === "/js/tasbeeh.js" || p === "/js/first-setup.js" || p === "/css/style.css";
+                return p === "/js/app.js" || p === "/js/app-tabs.js" || p === "/js/azkar.js" || p === "/js/tasbeeh.js" || p === "/js/first-setup.js" || p === "/css/style.css";
               })
               .map((r) => c.delete(r))
           )))
@@ -81,7 +81,7 @@ function matchUsable(req) {
     if (usable(hit)) return hit;
     try {
       var path = new URL(req.url).pathname;
-      if (path === "/js/app.js" || path === "/css/style.css") return null;
+      if (path === "/js/app.js" || path === "/js/app-tabs.js" || path === "/css/style.css") return null;
     } catch (e) {}
     return caches.match(req, { ignoreSearch: true }).then((alt) => (usable(alt) ? alt : null));
   });

@@ -125,7 +125,54 @@
 
     document.dispatchEvent(new CustomEvent("cth-app-tab", { detail: { tab: tab } }));
 
+    syncRefreshButton();
     window.scrollTo({ top: 0, behavior: opts.smooth ? "smooth" : "auto" });
+  }
+
+  /* Manual refresh for the native app only, on Home and Prayer.
+     The public site and the installed PWA do not get this button. */
+  function nativeApp() {
+    return /CityTimeHubApp/i.test(navigator.userAgent || "") || !!window.AndroidApp;
+  }
+
+  function refreshIcon() {
+    return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'
+      + '<path d="M4.33 8.58L4.56 8.1L4.83 7.63L5.12 7.17L5.45 6.74L5.8 6.33L6.18 5.94L6.58 5.58L7 5.25L7.45 4.94L7.91 4.66L8.39 4.41L8.89 4.2L9.4 4.01L9.91 3.86L10.44 3.75L10.98 3.66L11.51 3.61L12.05 3.6L12.6 3.62L13.13 3.68L13.67 3.77L14.19 3.89L14.71 4.05L15.21 4.24L15.71 4.46L16.18 4.72L16.64 5L17.08 5.31L17.5 5.65L17.9 6.02L18.27 6.41L18.62 6.83L16.06 8.83L15.85 8.57L15.62 8.33L15.37 8.11L15.12 7.9L14.85 7.71L14.57 7.53L14.27 7.38L13.97 7.24L13.66 7.13L13.34 7.03L13.02 6.95L12.69 6.9L12.36 6.86L12.03 6.85L11.7 6.86L11.37 6.89L11.04 6.94L10.72 7.01L10.4 7.1L10.09 7.22L9.79 7.35L9.49 7.5L9.21 7.67L8.94 7.86L8.68 8.07L8.43 8.29L8.2 8.52L7.98 8.78L7.78 9.04L7.6 9.32L7.44 9.61L7.3 9.91Z"/>'
+      + '<path d="M20.17 11.45L19.62 5.79L14.81 9.55Z"/>'
+      + '<path d="M19.67 15.42L19.44 15.9L19.17 16.37L18.88 16.83L18.55 17.26L18.2 17.67L17.82 18.06L17.42 18.42L17 18.75L16.55 19.06L16.09 19.34L15.61 19.59L15.11 19.8L14.6 19.99L14.09 20.14L13.56 20.25L13.02 20.34L12.49 20.39L11.95 20.4L11.4 20.38L10.87 20.32L10.33 20.23L9.81 20.11L9.29 19.95L8.79 19.76L8.29 19.54L7.82 19.28L7.36 19L6.92 18.69L6.5 18.35L6.1 17.98L5.73 17.59L5.38 17.17L7.94 15.17L8.15 15.43L8.38 15.67L8.63 15.89L8.88 16.1L9.15 16.29L9.43 16.47L9.73 16.62L10.03 16.76L10.34 16.87L10.66 16.97L10.98 17.05L11.31 17.1L11.64 17.14L11.97 17.15L12.3 17.14L12.63 17.11L12.96 17.06L13.28 16.99L13.6 16.9L13.91 16.78L14.21 16.65L14.51 16.5L14.79 16.33L15.06 16.14L15.32 15.93L15.57 15.71L15.8 15.48L16.02 15.22L16.22 14.96L16.4 14.68L16.56 14.39L16.7 14.09Z"/>'
+      + '<path d="M3.83 12.55L4.38 18.21L9.19 14.45Z"/>'
+      + '</svg>';
+  }
+
+  function syncRefreshButton() {
+    var btn = document.getElementById("cthRefreshBtn");
+    var tab = document.documentElement.getAttribute("data-app-tab") || "home";
+    var show = nativeApp() && isAppHome() && (tab === "home" || tab === "prayer");
+    if (!show) {
+      if (btn) btn.hidden = true;
+      return;
+    }
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "cthRefreshBtn";
+      btn.type = "button";
+      btn.className = "app-bar-side icon-btn cth-refresh-btn";
+      btn.setAttribute("aria-label", isAr() ? "تحديث" : "Refresh");
+      btn.innerHTML = refreshIcon();
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        location.reload();
+      });
+      var theme = document.getElementById("themeToggleApp");
+      if (theme && theme.parentNode) theme.parentNode.insertBefore(btn, theme.nextSibling);
+      else {
+        var bar = document.querySelector(".app-bar--home");
+        if (!bar) return;
+        bar.appendChild(btn);
+      }
+    }
+    btn.hidden = false;
   }
 
   function buildAzkarHub() {
@@ -410,6 +457,8 @@
     wirePrayerRows();
     setTimeout(wirePrayerRows, 1200);
     setTimeout(wirePrayerRows, 3000);
+    syncRefreshButton();
+    document.addEventListener("cth-app-tab", syncRefreshButton);
 
     window.addEventListener("hashchange", function () {
       if (!isAppHome()) return;

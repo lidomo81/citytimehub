@@ -15,7 +15,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/service-worker.js?v=279").catch(() => {});
+      navigator.serviceWorker.register("/service-worker.js?v=280").catch(() => {});
     });
   }
 
@@ -308,7 +308,7 @@
     if (!inAppMode()) return;
     if (window.CTH_AppTabs || document.querySelector("script[src*='app-tabs.js']")) return;
     var s = document.createElement("script");
-    s.src = "/js/app-tabs.js?v=115";
+    s.src = "/js/app-tabs.js?v=116";
     s.defer = true;
     document.head.appendChild(s);
   }
