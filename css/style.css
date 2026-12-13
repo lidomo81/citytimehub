@@ -7879,7 +7879,7 @@ html.app-mode[data-app-tab="home"] .cth-country {
   font-weight: 650;
   color: var(--muted);
 }
-html.app-mode[data-app-tab="home"] #lt-h::after { content: none !important; }
+html.app-mode[data-app-tab="home"] #lt-h { white-space: nowrap; }
 html.app-mode[data-app-tab="home"] .lt-weekday {
   display: block;
   width: 100%;
@@ -8039,6 +8039,14 @@ html.app-mode[data-app-tab="home"] .cth-board td {
   white-space: nowrap;
 }
 html.app-mode[data-theme="dark"][data-app-tab="home"] .cth-board td { border-bottom-color: #2A3A58; }
+html.app-mode[data-app-tab="home"] .cth-board th:not(.cth-c),
+html.app-mode[data-app-tab="home"] .cth-board td:not(.cth-c) {
+  border-inline-start: 1px solid rgba(92, 70, 54, 0.16);
+}
+html.app-mode[data-theme="dark"][data-app-tab="home"] .cth-board th:not(.cth-c),
+html.app-mode[data-theme="dark"][data-app-tab="home"] .cth-board td:not(.cth-c) {
+  border-inline-start-color: rgba(195, 208, 234, 0.18);
+}
 html.app-mode[data-app-tab="home"] .cth-board tr:last-child td { border-bottom: 0; }
 html.app-mode[data-app-tab="home"] .cth-board .cth-c {
   width: 24%;
