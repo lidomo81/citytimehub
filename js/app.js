@@ -2878,6 +2878,13 @@
     return payload ? JSON.stringify(payload) : null;
   };
 
+  // Home's four-city dialog uses this same worldwide search. Choosing a row
+  // must not call setCity — the caller only replaces that table row.
+  window.cthAttachCitySearch = function (input, listEl, onChoose) {
+    if (!input || !listEl || typeof onChoose !== "function") return;
+    attachAutocomplete(input, listEl, onChoose, { worldwide: true });
+  };
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();
