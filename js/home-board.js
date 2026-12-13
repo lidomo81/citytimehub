@@ -235,7 +235,7 @@
     body.innerHTML = boardCities.map(function (c, i) {
       var row = times[c.slug] || {};
       var cells = PRAYERS.map(function (p) {
-        return '<td dir="ltr">' + fmtTime(row[p]) + "</td>";
+        return '<td><bdi dir="ltr">' + fmtTime(row[p]) + "</bdi></td>";
       }).join("");
       var home = i === homeRow ? " is-home" : "";
       return '<tr class="' + home.trim() + '"><td class="cth-c">' + escapeHtml(label(c)) + "</td>" + cells + "</tr>";
