@@ -2847,6 +2847,7 @@
     const payload = cityPayload(currentCity);
     return payload ? JSON.stringify(payload) : null;
   };
+  window.cthListCities = function () { return CITIES.slice(); };
 
   window.cthSetPrayerCity = function (city) {
     if (typeof city === "string") {

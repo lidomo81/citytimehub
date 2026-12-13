@@ -7993,7 +7993,7 @@ html.app-mode[data-theme="dark"][data-app-tab="home"] .cth-foot {
 }
 
 html.app-mode[data-app-tab="home"] .cth-board {
-  display: block;
+  display: block !important;
   width: 100%;
   max-width: 100%;
   margin: 14px 0 0;
@@ -8009,6 +8009,7 @@ html.app-mode[data-theme="dark"][data-app-tab="home"] .cth-board {
   box-shadow: 0 8px 18px -14px rgba(0, 0, 0, .55);
 }
 html.app-mode:not([data-app-tab="home"]) .cth-board { display: none !important; }
+html.app-mode[data-app-tab="home"] .cth-board { display: block !important; }
 html.app-mode[data-app-tab="home"] .cth-board table {
   width: 100%;
   table-layout: fixed;

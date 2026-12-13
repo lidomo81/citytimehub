@@ -10,6 +10,15 @@
 
   var KEY = "cth-home-four";
   var EGYPT = ["cairo", "alexandria", "giza", "aswan"];
+  /* Used the moment Home paints. The table must not wait on cities.json
+     or on the home city's country string matching the file exactly. */
+  var FALLBACK = [
+    { slug: "cairo", name: "Cairo", name_ar: "القاهرة", country: "Egypt", country_ar: "مصر", lat: 30.0444, lng: 31.2357, method: 5, school: 0, tz: "Africa/Cairo" },
+    { slug: "alexandria", name: "Alexandria", name_ar: "الإسكندرية", country: "Egypt", country_ar: "مصر", lat: 31.2001, lng: 29.9187, method: 5, school: 0, tz: "Africa/Cairo" },
+    { slug: "giza", name: "Giza", name_ar: "الجيزة", country: "Egypt", country_ar: "مصر", lat: 30.0131, lng: 31.2089, method: 5, school: 0, tz: "Africa/Cairo" },
+    { slug: "aswan", name: "Aswan", name_ar: "أسوان", country: "Egypt", country_ar: "مصر", lat: 24.0889, lng: 32.8998, method: 5, school: 0, tz: "Africa/Cairo" }
+  ];
+  var settled = false;
   var PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
   var cities = [];
   var boardCities = [];
@@ -86,16 +95,38 @@
     } catch (e) { return null; }
   }
 
+  function placeName(city) {
+    return ((city && city.country) || "") + " " + ((city && city.country_ar) || "");
+  }
+
+  function isEgypt(city) {
+    var s = placeName(city).toLowerCase();
+    return s.indexOf("egypt") >= 0 || s.indexOf("مصر") >= 0;
+  }
+
   function sameCountry(c, city) {
     if (!c || !city) return false;
-    if (city.country && c.country === city.country) return true;
-    if (city.country_ar && c.country_ar === city.country_ar) return true;
+    var a = [city.country, city.country_ar].filter(Boolean);
+    var b = [c.country, c.country_ar].filter(Boolean);
+    for (var i = 0; i < a.length; i++) {
+      for (var j = 0; j < b.length; j++) {
+        if (a[i] === b[j]) return true;
+        if (a[i].length > 3 && b[j].length > 3 && (a[i].indexOf(b[j]) !== -1 || b[j].indexOf(a[i]) !== -1)) return true;
+      }
+    }
     return false;
+  }
+
+  function fallbackRows() {
+    return FALLBACK.map(function (c) { return pack(c); }).filter(Boolean);
   }
 
   function defaultsFor(city) {
     var pool = cities.filter(function (c) { return sameCountry(c, city); });
-    var egypt = city && (city.country === "Egypt" || city.country_ar === "مصر");
+    if (!pool.length && city && city.tz) {
+      pool = cities.filter(function (c) { return c.tz && c.tz === city.tz; });
+    }
+    var egypt = isEgypt(city);
     var slugs = egypt ? EGYPT.slice() : [];
     var picked = [];
     slugs.forEach(function (slug) {
@@ -414,23 +445,71 @@
   }
 
   function bootCities() {
-    var saved = readSaved();
-    if (saved) {
-      boardCities = saved;
+    try {
+      var saved = readSaved();
+      var picked = saved;
+      var persist = false;
+      if (!picked) {
+        var city = currentCity();
+        picked = (city && cities.length) ? defaultsFor(city) : [];
+        persist = picked.length > 0;
+        if (!picked.length) {
+          picked = fallbackRows();
+          if (city) {
+            var row = pack(city);
+            if (row && !picked.some(function (p) { return p.slug === row.slug; })) {
+              picked = [row].concat(picked).slice(0, 4);
+            }
+          }
+        }
+      }
+      if (!picked || !picked.length) picked = fallbackRows();
+      var same = boardCities.length === picked.length && boardCities.every(function (c, i) {
+        return c && picked[i] && c.slug === picked[i].slug;
+      });
+      boardCities = picked;
+      if (saved || persist) settled = true;
+      if (persist) writeSaved(boardCities);
       buildBoard();
       paintCountry();
+      if (!same) {
+        times = {};
+        loadTimes();
+      } else {
+        paintTimes();
+      }
+    } catch (e) {
+      boardCities = fallbackRows();
+      buildBoard();
       loadTimes();
-      return;
     }
-    var city = currentCity();
-    if (!city || !cities.length) return;
-    var picked = defaultsFor(city);
-    if (!picked.length) return;
-    boardCities = picked;
-    writeSaved(boardCities);
-    buildBoard();
-    paintCountry();
-    loadTimes();
+  }
+
+  function pullCities() {
+    if (window.cthListCities) {
+      try {
+        var shared = window.cthListCities();
+        if (shared && shared.length) {
+          cities = shared;
+          bootCities();
+          return;
+        }
+      } catch (e) {}
+    }
+    if (pullCities.busy) return;
+    pullCities.busy = true;
+    fetch("/data/cities.json").then(function (r) {
+      if (!r.ok) throw new Error("cities");
+      return r.json();
+    }).then(function (data) {
+      var list = data && data.cities;
+      if (list && list.length) cities = list;
+      bootCities();
+    }).catch(function () {
+      bootCities();
+    }).then(function () {
+      pullCities.busy = false;
+    });
   }
 
   function start() {
@@ -441,23 +520,21 @@
     document.querySelectorAll(".datebar-item--hijri").forEach(function (el) { dressCard(el, "hijri"); });
     ensureCountry();
     paintCountry();
-    fetch("/data/cities.json").then(function (r) { return r.json(); }).then(function (data) {
-      cities = (data && data.cities) || [];
-      bootCities();
-    }).catch(function () { bootCities(); });
+    bootCities();
+    pullCities();
     window.addEventListener("cth-city", function () {
       paintCountry();
-      paintTimes();
       if (!readSaved()) bootCities();
+      else paintTimes();
     });
     dayStamp = localDay();
     var ticks = 0;
     var arm = setInterval(function () {
       hookClockFormat();
-      if (document.getElementById("cthBoardBody")) paintTimes();
-      if (!document.getElementById("cthHomeBoard")) bootCities();
-      if (++ticks > 15) clearInterval(arm);
-    }, 400);
+      if (!settled) pullCities();
+      else if (document.getElementById("cthBoardBody")) paintTimes();
+      if (++ticks > 40) clearInterval(arm);
+    }, 500);
     setInterval(function () {
       hookClockFormat();
       var now = localDay();
