@@ -11,7 +11,7 @@
    Bump CACHE_VERSION only when the shell list itself must be replaced.
    Never wipe runtime/API caches on activate.
    ===================================================================== */
-const CACHE_VERSION = "cth-v332";
+const CACHE_VERSION = "cth-v333";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const API_CACHE = `${CACHE_VERSION}-api`;
@@ -58,15 +58,34 @@ self.addEventListener("activate", (event) => {
             reqs
               .filter((r) => {
                 const p = new URL(r.url).pathname;
-                return p === "/js/app.js" || p === "/js/app-tabs.js" || p === "/js/home-board.js" || p === "/js/azkar.js" || p === "/js/tasbeeh.js" || p === "/js/first-setup.js" || p === "/css/style.css";
+                return isHomePath(p) || p === "/js/app.js" || p === "/js/app-tabs.js" || p === "/js/home-board.js" || p === "/js/azkar.js" || p === "/js/tasbeeh.js" || p === "/js/first-setup.js" || p === "/css/style.css";
               })
               .map((r) => c.delete(r))
           )))
         )
       ))
       .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: "window", includeUncontrolled: true }))
+      .then((wins) => Promise.all(wins.map((client) => {
+        let path = "/";
+        try { path = new URL(client.url).pathname; } catch (e) { return null; }
+        if (!isHomePath(path) || typeof client.navigate !== "function") return null;
+        return client.navigate(client.url).catch(() => {});
+      })))
   );
 });
+
+function isHomePath(pathname) {
+  const p = String(pathname || "/").replace(/\/+$/, "") || "/";
+  return p === "/" || p === "/index.html" || p === "/ar" || p === "/ar/index.html";
+}
+
+function homeHasBoard(res) {
+  if (!res) return Promise.resolve(null);
+  return res.clone().text()
+    .then((body) => (body.indexOf("/js/home-board.js") !== -1 ? res : null))
+    .catch(() => null);
+}
 
 function putRuntime(req, res) {
   if (usable(res)) {
@@ -139,9 +158,12 @@ function navigateNetworkFirst(req, url) {
     return res;
   });
   return matchUsable(req).then((cached) => {
-    if (!cached) {
+    const gate = isHomePath(url.pathname) ? homeHasBoard(cached) : Promise.resolve(cached);
+    return gate.then((fresh) => {
+    if (!fresh) {
       return fromNetwork().catch(() => navigateFallback(req, url));
     }
+    cached = fresh;
     return new Promise((resolve) => {
       let done = false;
       const finish = (res) => {
@@ -158,6 +180,7 @@ function navigateNetworkFirst(req, url) {
         clearTimeout(timer);
         finish(cached);
       });
+    });
     });
   });
 }

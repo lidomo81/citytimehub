@@ -162,7 +162,16 @@
       btn.addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
-        location.reload();
+        var reload = function () { location.reload(); };
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            navigator.serviceWorker.getRegistrations().then(function (rs) {
+              return Promise.all(rs.map(function (r) { return r.unregister(); }));
+            }).finally(reload);
+            return;
+          }
+        } catch (err) {}
+        reload();
       });
       var theme = document.getElementById("themeToggleApp");
       if (theme && theme.parentNode) theme.parentNode.insertBefore(btn, theme.nextSibling);
