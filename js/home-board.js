@@ -26,6 +26,7 @@
   var dayStamp = "";
   var fetchedAt = 0;
   var fetchOk = false;
+  var fetchTries = 0;
   var quarterDone = "";
   var loadGen = 0;
   var dialog = null;
@@ -335,9 +336,12 @@
 
   function markFetch() {
     var now = new Date();
-    dayStamp = rosterKey();
+    var key = rosterKey();
+    if (key !== dayStamp) fetchTries = 0;
+    dayStamp = key;
     fetchedAt = now.getTime();
     fetchOk = false;
+    fetchTries += 1;
     if (pastQuarter(now)) {
       quarterDone = deviceDay(now);
       if (armQuarter.timer) {
@@ -365,6 +369,7 @@
     var dayChanged = rosterKey() !== dayStamp;
     var needQuarter = fetchedBeforeQuarter() && pastQuarter() && quarterDone !== deviceDay();
     if (!dayChanged && !needQuarter && fetchOk) return;
+    if (!force && !dayChanged && !needQuarter && fetchTries >= 3) return;
     if (!force && !dayChanged && !needQuarter && fetchedAt && Date.now() - fetchedAt < 15000) return;
     loadTimes();
   }
