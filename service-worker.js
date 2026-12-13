@@ -11,7 +11,7 @@
    Bump CACHE_VERSION only when the shell list itself must be replaced.
    Never wipe runtime/API caches on activate.
    ===================================================================== */
-const CACHE_VERSION = "cth-v336";
+const CACHE_VERSION = "cth-v337";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const API_CACHE = `${CACHE_VERSION}-api`;
@@ -58,7 +58,7 @@ self.addEventListener("activate", (event) => {
             reqs
               .filter((r) => {
                 const p = new URL(r.url).pathname;
-                return isHomePath(p) || p === "/js/app.js" || p === "/js/app-tabs.js" || p === "/js/home-board.js" || p === "/js/azkar.js" || p === "/js/tasbeeh.js" || p === "/js/first-setup.js" || p === "/css/style.css";
+                return isHomePath(p) || p === "/js/app.js" || p === "/js/app-tabs.js" || p === "/js/home-board.js" || p === "/js/cities-board-widget.js" || p === "/js/azkar.js" || p === "/js/tasbeeh.js" || p === "/js/first-setup.js" || p === "/css/style.css";
               })
               .map((r) => c.delete(r))
           )))
@@ -83,7 +83,7 @@ function isHomePath(pathname) {
 function homeHasBoard(res) {
   if (!res) return Promise.resolve(null);
   return res.clone().text()
-    .then((body) => (body.indexOf("/js/home-board.js?v=7") !== -1 ? res : null))
+    .then((body) => (body.indexOf("/js/home-board.js?v=8") !== -1 ? res : null))
     .catch(() => null);
 }
 

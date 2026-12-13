@@ -85,24 +85,8 @@
   }
 
   async function sync() {
-    if (!canSync()) return;
-    const map = await loadCatalog();
-    const rows = loadBoard().map(e => {
-      const city = map[e.slug] || {};
-      const cache = readCache(e.slug, e.lat, e.lng) || {};
-      const tz = cache.tz || e.tz || city.tz || "";
-      const next = nextPrayer(tz, cache.timings);
-      return {
-        slug: e.slug,
-        name: e.name || city.name || e.slug,
-        name_ar: e.name_ar || city.name_ar || e.name || city.name || e.slug,
-        tz: tz,
-        nextName: next ? NAMES[next.key].en : "",
-        nextNameAr: next ? NAMES[next.key].ar : "",
-        nextHm: next ? String(next.hm).split(" ")[0] : ""
-      };
-    });
-    try { AndroidApp.syncCitiesBoard(JSON.stringify(rows)); } catch (err) {}
+    if (!window.cthPushHomeWidget) return;
+    try { window.cthPushHomeWidget(); } catch (e) {}
   }
 
   window.cthSyncCitiesBoard = sync;
@@ -112,7 +96,7 @@
       var n = 0;
       var t = setInterval(function () {
         n += 1;
-        if (canSync() || n > 8) { clearInterval(t); if (canSync()) sync(); }
+        if (window.cthPushHomeWidget || n > 20) { clearInterval(t); sync(); }
       }, 400);
     }
   }

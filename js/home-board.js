@@ -396,9 +396,40 @@
         };
         fetchOk = true;
         paintTimes();
+        pushWidget();
       }).catch(function () {});
     });
   }
+
+  function pushWidget() {
+    try {
+      if (!window.AndroidApp || !AndroidApp.syncCitiesBoard) return;
+      if (!boardCities.length) return;
+      var home = homeIndex();
+      var rows = boardCities.slice(0, 4).map(function (c, i) {
+        var t = times[c.slug] || {};
+        return {
+          slug: c.slug,
+          name: c.name || "",
+          name_ar: c.name_ar || c.name || "",
+          tz: c.tz || "",
+          lat: c.lat,
+          lng: c.lng,
+          method: c.method == null ? 5 : c.method,
+          school: c.school == null ? 0 : c.school,
+          home: i === home,
+          ds: apiDate(c),
+          Fajr: t.Fajr || "",
+          Dhuhr: t.Dhuhr || "",
+          Asr: t.Asr || "",
+          Maghrib: t.Maghrib || "",
+          Isha: t.Isha || ""
+        };
+      });
+      AndroidApp.syncCitiesBoard(JSON.stringify(rows));
+    } catch (e) {}
+  }
+  window.cthPushHomeWidget = pushWidget;
 
   function buildBoard() {
     if (document.getElementById("cthHomeBoard")) return;
@@ -512,6 +543,7 @@
       boardCities = next;
       writeSaved(boardCities);
       times = {};
+      pushWidget();
       loadTimes();
     }
     closeDialog();
@@ -599,6 +631,7 @@
       paintCountry();
       if (!readSaved()) bootCities();
       else paintTimes();
+      pushWidget();
     });
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") refreshIfDue(true);
