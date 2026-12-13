@@ -11,7 +11,7 @@
    Bump CACHE_VERSION only when the shell list itself must be replaced.
    Never wipe runtime/API caches on activate.
    ===================================================================== */
-const CACHE_VERSION = "cth-v334";
+const CACHE_VERSION = "cth-v335";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const API_CACHE = `${CACHE_VERSION}-api`;
@@ -83,7 +83,7 @@ function isHomePath(pathname) {
 function homeHasBoard(res) {
   if (!res) return Promise.resolve(null);
   return res.clone().text()
-    .then((body) => (body.indexOf("/js/home-board.js?v=5") !== -1 ? res : null))
+    .then((body) => (body.indexOf("/js/home-board.js?v=6") !== -1 ? res : null))
     .catch(() => null);
 }
 

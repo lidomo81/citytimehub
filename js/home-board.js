@@ -24,6 +24,10 @@
   var boardCities = [];
   var times = {};
   var dayStamp = "";
+  var fetchedAt = 0;
+  var fetchOk = false;
+  var quarterDone = "";
+  var loadGen = 0;
   var dialog = null;
   var draft = [];
 
@@ -300,7 +304,74 @@
     }
   }
 
+  function deviceDay(d) {
+    d = d || new Date();
+    return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+  }
+
+  function pastQuarter(d) {
+    d = d || new Date();
+    return d.getHours() > 0 || d.getMinutes() >= 15;
+  }
+
+  function rosterKey() {
+    return boardCities.map(function (c) {
+      return (c.slug || "") + "@" + apiDate(c);
+    }).join("|");
+  }
+
+  function armQuarter(now) {
+    if (armQuarter.timer) return;
+    now = now || new Date();
+    if (pastQuarter(now)) return;
+    var at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 15, 5, 0);
+    var wait = at.getTime() - now.getTime();
+    if (wait < 1000) wait = 1000;
+    armQuarter.timer = setTimeout(function () {
+      armQuarter.timer = 0;
+      refreshIfDue();
+    }, wait);
+  }
+
+  function markFetch() {
+    var now = new Date();
+    dayStamp = rosterKey();
+    fetchedAt = now.getTime();
+    fetchOk = false;
+    if (pastQuarter(now)) {
+      quarterDone = deviceDay(now);
+      if (armQuarter.timer) {
+        clearTimeout(armQuarter.timer);
+        armQuarter.timer = 0;
+      }
+    } else {
+      armQuarter(now);
+    }
+  }
+
+  function fetchedBeforeQuarter() {
+    if (!fetchedAt) return false;
+    var f = new Date(fetchedAt);
+    var n = new Date();
+    return f.getFullYear() === n.getFullYear() && f.getMonth() === n.getMonth() && f.getDate() === n.getDate()
+      && f.getHours() === 0 && f.getMinutes() < 15;
+  }
+
+  /* New day (each city's own date), return from background, and one more
+     fetch after 00:15 if the first fetch of the day was still in that
+     first quarter-hour. The cells are never a saved timetable. */
+  function refreshIfDue(force) {
+    if (!boardCities.length) return;
+    var dayChanged = rosterKey() !== dayStamp;
+    var needQuarter = fetchedBeforeQuarter() && pastQuarter() && quarterDone !== deviceDay();
+    if (!dayChanged && !needQuarter && fetchOk) return;
+    if (!force && !dayChanged && !needQuarter && fetchedAt && Date.now() - fetchedAt < 15000) return;
+    loadTimes();
+  }
+
   function loadTimes() {
+    var gen = ++loadGen;
+    markFetch();
     paintTimes();
     boardCities.forEach(function (c) {
       var ds = apiDate(c);
@@ -310,6 +381,7 @@
         "&method=" + encodeURIComponent(c.method == null ? 3 : c.method) +
         "&school=" + encodeURIComponent(c.school == null ? 0 : c.school);
       fetch(url).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+        if (gen !== loadGen) return;
         var t = data && data.data && data.data.timings;
         if (!t) return;
         var clean = function (v) { return String(v || "").split(" ")[0]; };
@@ -317,6 +389,7 @@
           Fajr: clean(t.Fajr), Dhuhr: clean(t.Dhuhr), Asr: clean(t.Asr),
           Maghrib: clean(t.Maghrib), Isha: clean(t.Isha)
         };
+        fetchOk = true;
         paintTimes();
       }).catch(function () {});
     });
@@ -439,11 +512,6 @@
     closeDialog();
   }
 
-  function localDay() {
-    var n = new Date();
-    return n.getFullYear() + "-" + n.getMonth() + "-" + n.getDate();
-  }
-
   function bootCities() {
     try {
       var saved = readSaved();
@@ -527,7 +595,11 @@
       if (!readSaved()) bootCities();
       else paintTimes();
     });
-    dayStamp = localDay();
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") refreshIfDue(true);
+    });
+    window.addEventListener("pageshow", function () { refreshIfDue(true); });
+    document.addEventListener("cth-app-tab", function () { refreshIfDue(true); });
     var ticks = 0;
     var arm = setInterval(function () {
       hookClockFormat();
@@ -537,13 +609,8 @@
     }, 500);
     setInterval(function () {
       hookClockFormat();
-      var now = localDay();
-      if (now !== dayStamp) {
-        dayStamp = now;
-        times = {};
-        loadTimes();
-      }
-    }, 30000);
+      refreshIfDue();
+    }, 1000);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
